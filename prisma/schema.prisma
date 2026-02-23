@@ -1,0 +1,50 @@
+// Prisma schema for a multi-tenant blogging platform
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Tenant {
+  id        Int      @id @default(autoincrement())
+  name      String
+  createdAt DateTime @default(now())
+  users     User[]
+  posts     Post[]
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String
+  passwordHash String
+  role         Role     @default(MEMBER)
+  tenantId     Int
+  createdAt    DateTime @default(now())
+  tenant       Tenant   @relation(fields: [tenantId], references: [id])
+  posts        Post[]
+
+  // email must be unique within the same tenant
+  @@unique([email, tenantId])
+}
+
+model Post {
+  id        Int       @id @default(autoincrement())
+  title     String
+  content   String
+  authorId  Int
+  tenantId  Int
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime? // soft delete
+  author    User      @relation(fields: [authorId], references: [id])
+  tenant    Tenant    @relation(fields: [tenantId], references: [id])
+}
+
+enum Role {
+  ADMIN
+  MEMBER
+}
